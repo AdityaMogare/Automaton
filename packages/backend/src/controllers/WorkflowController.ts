@@ -1,9 +1,8 @@
 import { v4 as uuidv4 } from 'uuid';
-import { Workflow, WorkflowExecution, AISuggestion, APIResponse, PaginationParams } from '../types';
+import { Workflow, WorkflowExecution, AISuggestion, APIResponse, PaginationParams, WorkflowFilters } from '../types';
 import { WorkflowService } from '../services/WorkflowService';
 import { WorkflowExecutionService } from '../services/WorkflowExecutionService';
 import { AIService } from '../services/AIService';
-import { AuthenticatedRequest } from '../middleware/auth';
 
 export class WorkflowController {
   private workflowService: WorkflowService;
@@ -21,11 +20,18 @@ export class WorkflowController {
     filters: PaginationParams & { status?: string; search?: string }
   ): Promise<APIResponse<Workflow[]>> {
     try {
-      const workflows = await this.workflowService.getWorkflows(organizationId, filters);
+      const { status, ...rest } = filters;
+      const adjustedFilters: PaginationParams & WorkflowFilters = {
+        ...rest,
+        ...(status === 'draft' || status === 'active' || status === 'archived' ? { status } : {}),
+      };
+      const workflows = await this.workflowService.getWorkflows(organizationId, adjustedFilters);
+
+      const defaultPagination = { page: 1, limit: 10, total: 0, totalPages: 0 };
       return {
         success: true,
-        data: workflows.data,
-        pagination: workflows.pagination,
+        data: workflows.data ?? [],
+        pagination: workflows.pagination ?? defaultPagination,
       };
     } catch (error) {
       throw new Error(`Failed to fetch workflows: ${error instanceof Error ? error.message : 'Unknown error'}`);
@@ -139,10 +145,11 @@ export class WorkflowController {
   ): Promise<APIResponse<WorkflowExecution[]>> {
     try {
       const executions = await this.executionService.getWorkflowExecutions(workflowId, organizationId, filters);
+      const defaultPagination = { page: 1, limit: 10, total: 0, totalPages: 0 };
       return {
         success: true,
-        data: executions.data,
-        pagination: executions.pagination,
+        data: executions.data ?? [],
+        pagination: executions.pagination ?? defaultPagination,
       };
     } catch (error) {
       throw new Error(`Failed to fetch executions: ${error instanceof Error ? error.message : 'Unknown error'}`);

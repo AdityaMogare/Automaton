@@ -34,7 +34,8 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
     const token = localStorage.getItem('authToken');
     if (!token) return;
 
-    const newSocket = io(process.env.VITE_WS_URL || 'ws://localhost:8000', {
+    const socketUrl = (import.meta.env.VITE_WS_URL as string) || (typeof window !== 'undefined' ? window.location.origin : 'http://localhost:8000');
+    const newSocket = io(socketUrl, {
       auth: {
         token,
       },

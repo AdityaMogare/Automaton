@@ -1,23 +1,31 @@
 import React from 'react';
+import { PageHeader } from '../components/UI/PageHeader';
+import { SectionCard } from '../components/UI/SectionCard';
 
 const ExecutionHistory: React.FC = () => {
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
-          Execution History
-        </h1>
-        <p className="text-gray-600 dark:text-gray-400">
-          Monitor and manage workflow executions.
-        </p>
-      </div>
-      <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
-        <p className="text-gray-500 dark:text-gray-400">
-          Execution history component will be implemented here.
-        </p>
+    <div className="flex flex-col gap-6 pb-8">
+      <PageHeader
+        title="Executions"
+        subtitle="Monitor and manage workflow runs."
+      />
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <SectionCard
+          step={1}
+          title="Live runs"
+          description="Currently executing workflows will appear here."
+          className="lg:col-span-2"
+        >
+          <p className="text-sm text-slate-500 dark:text-slate-400">
+            No live executions. Run a workflow from the designer (status must be <strong>Active</strong>).
+          </p>
+        </SectionCard>
+        <SectionCard step={2} title="Filters" description="Narrow by workflow or date.">
+          <p className="text-sm text-slate-500 dark:text-slate-400">Filters coming soon.</p>
+        </SectionCard>
       </div>
     </div>
   );
 };
 
-export default ExecutionHistory; 
+export default ExecutionHistory;

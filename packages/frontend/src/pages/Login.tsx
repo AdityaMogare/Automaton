@@ -1,26 +1,36 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
 import { useAuth } from '../store/AuthContext';
 
 const Login: React.FC = () => {
   const { login } = useAuth();
+  const [email, setEmail] = React.useState('demo@example.com');
+  const [password, setPassword] = React.useState('password');
+  const [error, setError] = React.useState('');
+  const [loading, setLoading] = React.useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // For demo purposes, just simulate a successful login
+    setError('');
+    setLoading(true);
     try {
-      await login('demo@example.com', 'password');
-    } catch (error) {
-      console.error('Login failed:', error);
+      await login(email, password);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Login failed');
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900 py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full space-y-8">
+    <div className="min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
+      {/* Decorative background blobs */}
+      <div className="absolute top-[-10%] left-[-10%] w-96 h-96 bg-primary-400/30 dark:bg-primary-600/20 rounded-full mix-blend-multiply dark:mix-blend-screen filter blur-[100px] opacity-70 animate-pulse-slow"></div>
+      <div className="absolute bottom-[-10%] right-[-10%] w-96 h-96 bg-indigo-400/30 dark:bg-indigo-600/20 rounded-full mix-blend-multiply dark:mix-blend-screen filter blur-[100px] opacity-70 animate-pulse-slow font-sans delay-1000"></div>
+      
+      <div className="max-w-md w-full glass p-8 sm:p-10 relative z-10 shadow-2xl">
         <div>
-          <div className="mx-auto h-12 w-12 bg-blue-600 rounded-lg flex items-center justify-center">
-            <span className="text-white font-bold text-xl">A</span>
+          <div className="mx-auto h-16 w-16 bg-gradient-to-br from-primary-500 to-indigo-600 rounded-2xl flex items-center justify-center shadow-lg shadow-indigo-500/30 mb-6">
+            <span className="text-white font-bold text-3xl">A</span>
           </div>
           <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900 dark:text-white">
             Sign in to Automaton
@@ -41,9 +51,10 @@ const Login: React.FC = () => {
                 type="email"
                 autoComplete="email"
                 required
-                className="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 dark:border-gray-600 placeholder-gray-500 dark:placeholder-gray-400 text-gray-900 dark:text-white rounded-t-md focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm bg-white dark:bg-gray-700"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="appearance-none relative block w-full px-4 py-3 border border-slate-200/50 dark:border-slate-700/50 placeholder-slate-400 text-slate-900 dark:text-white rounded-t-xl focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent sm:text-sm bg-white/50 dark:bg-slate-800/50 backdrop-blur-sm transition-all"
                 placeholder="Email address"
-                defaultValue="demo@example.com"
               />
             </div>
             <div>
@@ -56,19 +67,26 @@ const Login: React.FC = () => {
                 type="password"
                 autoComplete="current-password"
                 required
-                className="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 dark:border-gray-600 placeholder-gray-500 dark:placeholder-gray-400 text-gray-900 dark:text-white rounded-b-md focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm bg-white dark:bg-gray-700"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="appearance-none relative block w-full px-4 py-3 border border-slate-200/50 dark:border-slate-700/50 placeholder-slate-400 text-slate-900 dark:text-white rounded-b-xl focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent sm:text-sm bg-white/50 dark:bg-slate-800/50 backdrop-blur-sm transition-all mt-[-1px]"
                 placeholder="Password"
-                defaultValue="password"
               />
             </div>
           </div>
 
+          {error && (
+            <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
+          )}
+
           <div>
             <button
               type="submit"
-              className="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+              disabled={loading}
+              className="w-full btn-primary py-3 rounded-xl text-base font-semibold shadow-lg shadow-primary-500/30"
             >
-              Sign in
+              {loading ? <span className="spinner mr-2"></span> : null}
+              {loading ? 'Signing in...' : 'Sign in'}
             </button>
           </div>
 

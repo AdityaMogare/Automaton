@@ -1,12 +1,16 @@
 import React from 'react';
-import { 
-  PlayIcon, 
-  DocumentTextIcon, 
-  CheckCircleIcon, 
+import { Link } from 'react-router-dom';
+import {
+  PlayIcon,
+  DocumentTextIcon,
+  CheckCircleIcon,
   ExclamationTriangleIcon,
   ClockIcon,
-  ChartBarIcon
+  ChartBarIcon,
+  ArrowRightIcon,
 } from '@heroicons/react/24/outline';
+import { PageHeader } from '../components/UI/PageHeader';
+import { SectionCard } from '../components/UI/SectionCard';
 
 const Dashboard: React.FC = () => {
   const stats = [
@@ -14,28 +18,28 @@ const Dashboard: React.FC = () => {
       name: 'Total Workflows',
       value: '24',
       change: '+12%',
-      changeType: 'positive',
+      changeType: 'positive' as const,
       icon: DocumentTextIcon,
     },
     {
       name: 'Active Executions',
       value: '8',
       change: '+3',
-      changeType: 'positive',
+      changeType: 'positive' as const,
       icon: PlayIcon,
     },
     {
       name: 'Successful Runs',
       value: '1,234',
       change: '+8.2%',
-      changeType: 'positive',
+      changeType: 'positive' as const,
       icon: CheckCircleIcon,
     },
     {
       name: 'Failed Runs',
       value: '23',
       change: '-12%',
-      changeType: 'negative',
+      changeType: 'negative' as const,
       icon: ExclamationTriangleIcon,
     },
   ];
@@ -44,155 +48,171 @@ const Dashboard: React.FC = () => {
     {
       id: '1',
       workflowName: 'Email Notification Workflow',
-      status: 'completed',
+      status: 'completed' as const,
       duration: '2.3s',
       timestamp: '2 minutes ago',
     },
     {
       id: '2',
       workflowName: 'Data Processing Pipeline',
-      status: 'running',
+      status: 'running' as const,
       duration: '1.2s',
       timestamp: '5 minutes ago',
     },
     {
       id: '3',
       workflowName: 'Approval Chain',
-      status: 'failed',
+      status: 'failed' as const,
       duration: '0.8s',
       timestamp: '10 minutes ago',
     },
   ];
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
-          Dashboard
-        </h1>
-        <p className="text-gray-600 dark:text-gray-400">
-          Welcome back! Here's what's happening with your workflows.
-        </p>
-      </div>
+    <div className="flex flex-col gap-6 pb-8">
+      <PageHeader
+        title="Dashboard"
+        subtitle="Overview of workflows and recent activity."
+      />
 
-      {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        {stats.map((stat) => (
-          <div
-            key={stat.name}
-            className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6"
-          >
-            <div className="flex items-center">
-              <div className="flex-shrink-0">
-                <stat.icon className="h-8 w-8 text-gray-400" />
-              </div>
-              <div className="ml-4 flex-1">
-                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">
-                  {stat.name}
-                </p>
-                <p className="text-2xl font-semibold text-gray-900 dark:text-white">
-                  {stat.value}
-                </p>
-              </div>
-            </div>
-            <div className="mt-4">
-              <span
-                className={`inline-flex items-baseline px-2.5 py-0.5 rounded-full text-sm font-medium ${
-                  stat.changeType === 'positive'
-                    ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200'
-                    : 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200'
-                }`}
-              >
-                {stat.change}
-              </span>
-              <span className="ml-2 text-sm text-gray-500 dark:text-gray-400">
-                from last month
-              </span>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* Recent Activity */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Recent Executions */}
-        <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
-          <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-            <h3 className="text-lg font-medium text-gray-900 dark:text-white">
-              Recent Executions
-            </h3>
-          </div>
-          <div className="divide-y divide-gray-200 dark:divide-gray-700">
-            {recentExecutions.map((execution) => (
-              <div key={execution.id} className="px-6 py-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center">
-                    <div
-                      className={`w-2 h-2 rounded-full mr-3 ${
-                        execution.status === 'completed'
-                          ? 'bg-green-500'
-                          : execution.status === 'running'
-                          ? 'bg-blue-500'
-                          : 'bg-red-500'
-                      }`}
-                    />
-                    <div>
-                      <p className="text-sm font-medium text-gray-900 dark:text-white">
-                        {execution.workflowName}
-                      </p>
-                      <p className="text-sm text-gray-500 dark:text-gray-400">
-                        {execution.timestamp}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-sm font-medium text-gray-900 dark:text-white">
-                      {execution.duration}
-                    </p>
-                    <p
-                      className={`text-xs capitalize ${
-                        execution.status === 'completed'
-                          ? 'text-green-600 dark:text-green-400'
-                          : execution.status === 'running'
-                          ? 'text-blue-600 dark:text-blue-400'
+      <SectionCard
+        step={1}
+        title="Overview"
+        description="Key metrics at a glance."
+      >
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {stats.map((stat) => (
+            <div
+              key={stat.name}
+              className="glass p-4 transition-all duration-300 hover:shadow-xl hover:-translate-y-1"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{stat.name}</p>
+                  <p className="mt-1 text-2xl font-semibold tabular-nums text-slate-900 dark:text-white">
+                    {stat.value}
+                  </p>
+                  <p className="mt-2 flex items-center gap-1 text-xs">
+                    <span
+                      className={
+                        stat.changeType === 'positive'
+                          ? 'text-emerald-600 dark:text-emerald-400'
                           : 'text-red-600 dark:text-red-400'
-                      }`}
+                      }
                     >
-                      {execution.status}
-                    </p>
-                  </div>
+                      {stat.change}
+                    </span>
+                    <span className="text-slate-500">vs last month</span>
+                  </p>
+                </div>
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-primary-500 to-indigo-600 shadow-md shadow-indigo-500/20">
+                  <stat.icon className="h-5 w-5 text-white" />
                 </div>
               </div>
-            ))}
-          </div>
+            </div>
+          ))}
         </div>
+      </SectionCard>
 
-        {/* Quick Actions */}
-        <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
-          <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-            <h3 className="text-lg font-medium text-gray-900 dark:text-white">
-              Quick Actions
-            </h3>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <SectionCard
+          step={2}
+          title="Recent executions"
+          description="Latest runs across workflows."
+          action={
+            <Link
+              to="/executions"
+              className="text-sm font-medium text-indigo-600 hover:text-indigo-500 dark:text-indigo-400"
+            >
+              View all
+            </Link>
+          }
+        >
+          <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+            {recentExecutions.map((execution) => (
+              <li key={execution.id} className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0">
+                <div className="flex min-w-0 flex-1 items-center gap-3">
+                  <span
+                    className={`h-2 w-2 shrink-0 rounded-full ${
+                      execution.status === 'completed'
+                        ? 'bg-emerald-500'
+                        : execution.status === 'running'
+                          ? 'bg-indigo-500'
+                          : 'bg-red-500'
+                    }`}
+                  />
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-slate-900 dark:text-white">
+                      {execution.workflowName}
+                    </p>
+                    <p className="text-xs text-slate-500">{execution.timestamp}</p>
+                  </div>
+                </div>
+                <div className="flex shrink-0 items-center gap-3">
+                  <span className="text-sm tabular-nums text-slate-600 dark:text-slate-300">
+                    {execution.duration}
+                  </span>
+                  <span
+                    className={`text-xs font-medium capitalize ${
+                      execution.status === 'completed'
+                        ? 'text-emerald-600 dark:text-emerald-400'
+                        : execution.status === 'running'
+                          ? 'text-indigo-600 dark:text-indigo-400'
+                          : 'text-red-600 dark:text-red-400'
+                    }`}
+                  >
+                    {execution.status}
+                  </span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </SectionCard>
+
+        <SectionCard step={3} title="Quick actions" description="Common tasks.">
+          <div className="flex flex-col gap-2">
+            <Link
+              to="/workflows/new"
+              className="flex items-center justify-between rounded-xl bg-gradient-to-r from-primary-500 to-indigo-600 px-4 py-3 text-sm font-medium text-white shadow-lg shadow-indigo-500/30 hover:shadow-indigo-500/50 hover:-translate-y-0.5 transition-all duration-300"
+            >
+              <span className="flex items-center gap-2">
+                <DocumentTextIcon className="h-5 w-5" />
+                Create new workflow
+              </span>
+              <ArrowRightIcon className="h-4 w-4" />
+            </Link>
+            <Link
+              to="/sentinel"
+              className="flex items-center justify-between glass px-4 py-3 text-sm font-medium text-slate-700 hover:bg-white/40 dark:text-slate-300 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md"
+            >
+              <span className="flex items-center gap-2">Open Sentinel (demo)</span>
+              <ArrowRightIcon className="h-4 w-4 text-slate-400" />
+            </Link>
+            <Link
+              to="/analytics"
+              className="flex items-center justify-between glass px-4 py-3 text-sm font-medium text-slate-700 hover:bg-white/40 dark:text-slate-300 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md"
+            >
+              <span className="flex items-center gap-2">
+                <ChartBarIcon className="h-5 w-5" />
+                Analytics
+              </span>
+              <ArrowRightIcon className="h-4 w-4 text-slate-400" />
+            </Link>
+            <Link
+              to="/executions"
+              className="flex items-center justify-between glass px-4 py-3 text-sm font-medium text-slate-700 hover:bg-white/40 dark:text-slate-300 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md"
+            >
+              <span className="flex items-center gap-2">
+                <ClockIcon className="h-5 w-5" />
+                Executions
+              </span>
+              <ArrowRightIcon className="h-4 w-4 text-slate-400" />
+            </Link>
           </div>
-          <div className="p-6 space-y-4">
-            <button className="w-full flex items-center justify-center px-4 py-2 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
-              <DocumentTextIcon className="w-4 h-4 mr-2" />
-              Create New Workflow
-            </button>
-            <button className="w-full flex items-center justify-center px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg shadow-sm text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
-              <ChartBarIcon className="w-4 h-4 mr-2" />
-              View Analytics
-            </button>
-            <button className="w-full flex items-center justify-center px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg shadow-sm text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
-              <ClockIcon className="w-4 h-4 mr-2" />
-              View Executions
-            </button>
-          </div>
-        </div>
+        </SectionCard>
       </div>
     </div>
   );
 };
 
-export default Dashboard; 
+export default Dashboard;

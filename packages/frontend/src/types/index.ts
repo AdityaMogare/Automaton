@@ -180,7 +180,7 @@ export interface SidebarItem {
   label: string;
   icon: string;
   path: string;
-  badge?: number;
+  badge?: number | string;
   children?: SidebarItem[];
 }
 

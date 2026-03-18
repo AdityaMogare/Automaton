@@ -47,8 +47,9 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       });
 
       if (response.ok) {
-        const userData = await response.json();
-        setUser(userData);
+        const text = await response.text();
+        const data = text ? JSON.parse(text) : {};
+        setUser(data.user || data);
       } else {
         localStorage.removeItem('authToken');
       }
@@ -71,13 +72,19 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       });
 
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || 'Login failed');
+        const text = await response.text();
+        let errorMessage = 'Login failed';
+        try {
+          if (text) errorMessage = JSON.parse(text).message || errorMessage;
+        } catch (e) {}
+        throw new Error(errorMessage);
       }
 
-      const { token, user: userData } = await response.json();
-      localStorage.setItem('authToken', token);
-      setUser(userData);
+      const text = await response.text();
+      const data = text ? JSON.parse(text) : {};
+      const { token, user: userData } = data;
+      if (token) localStorage.setItem('authToken', token);
+      if (userData) setUser(userData);
     } catch (error) {
       throw error;
     }
@@ -94,13 +101,19 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       });
 
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || 'Registration failed');
+        const text = await response.text();
+        let errorMessage = 'Registration failed';
+        try {
+          if (text) errorMessage = JSON.parse(text).message || errorMessage;
+        } catch (e) {}
+        throw new Error(errorMessage);
       }
 
-      const { token, user: newUser } = await response.json();
-      localStorage.setItem('authToken', token);
-      setUser(newUser);
+      const text = await response.text();
+      const data = text ? JSON.parse(text) : {};
+      const { token, user: newUser } = data;
+      if (token) localStorage.setItem('authToken', token);
+      if (newUser) setUser(newUser);
     } catch (error) {
       throw error;
     }

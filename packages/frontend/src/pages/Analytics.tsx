@@ -1,23 +1,21 @@
 import React from 'react';
+import { PageHeader } from '../components/UI/PageHeader';
+import { SectionCard } from '../components/UI/SectionCard';
 
 const Analytics: React.FC = () => {
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
-          Analytics
-        </h1>
-        <p className="text-gray-600 dark:text-gray-400">
-          Insights and performance metrics for your workflows.
-        </p>
-      </div>
-      <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
-        <p className="text-gray-500 dark:text-gray-400">
-          Analytics dashboard will be implemented here.
-        </p>
+    <div className="flex flex-col gap-6 pb-8">
+      <PageHeader title="Analytics" subtitle="Workflow performance and trends." />
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <SectionCard step={1} title="Throughput" description="Executions over time.">
+          <p className="text-sm text-slate-500 dark:text-slate-400">Charts will connect to execution data.</p>
+        </SectionCard>
+        <SectionCard step={2} title="Errors & duration" description="Reliability metrics.">
+          <p className="text-sm text-slate-500 dark:text-slate-400">Placeholder for failure rates and p95 duration.</p>
+        </SectionCard>
       </div>
     </div>
   );
 };
 
-export default Analytics; 
+export default Analytics;

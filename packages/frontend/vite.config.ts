@@ -31,7 +31,7 @@ export default defineConfig({
         manualChunks: {
           vendor: ['react', 'react-dom'],
           router: ['react-router-dom'],
-          flow: ['react-flow-renderer', '@reactflow/core'],
+          flow: ['reactflow'],
           ui: ['@headlessui/react', '@heroicons/react'],
         },
       },
