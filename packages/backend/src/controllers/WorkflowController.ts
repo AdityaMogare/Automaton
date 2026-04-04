@@ -3,16 +3,19 @@ import { Workflow, WorkflowExecution, AISuggestion, APIResponse, PaginationParam
 import { WorkflowService } from '../services/WorkflowService';
 import { WorkflowExecutionService } from '../services/WorkflowExecutionService';
 import { AIService } from '../services/AIService';
+import { SchedulerService } from '../services/SchedulerService';
 
 export class WorkflowController {
   private workflowService: WorkflowService;
   private executionService: WorkflowExecutionService;
   private aiService: AIService;
+  private schedulerService: SchedulerService | undefined;
 
-  constructor() {
+  constructor(schedulerService?: SchedulerService) {
     this.workflowService = new WorkflowService();
     this.executionService = new WorkflowExecutionService();
     this.aiService = new AIService();
+    this.schedulerService = schedulerService;
   }
 
   async getWorkflows(
@@ -78,7 +81,13 @@ export class WorkflowController {
         updatedAt: new Date(),
       };
 
-      return await this.workflowService.createWorkflow(workflow);
+      const newWorkflow = await this.workflowService.createWorkflow(workflow);
+      
+      if (newWorkflow.status === 'active' && this.schedulerService) {
+        this.schedulerService.registerWorkflowSchedules(newWorkflow);
+      }
+
+      return newWorkflow;
     } catch (error) {
       throw new Error(`Failed to create workflow: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
@@ -102,7 +111,17 @@ export class WorkflowController {
         updatedAt: new Date(),
       };
 
-      return await this.workflowService.updateWorkflow(id, updatedWorkflow);
+      const result = await this.workflowService.updateWorkflow(id, updatedWorkflow);
+      
+      if (this.schedulerService) {
+        if (result.status === 'active') {
+          this.schedulerService.registerWorkflowSchedules(result);
+        } else {
+          this.schedulerService.unregisterWorkflowSchedules(id);
+        }
+      }
+
+      return result;
     } catch (error) {
       throw new Error(`Failed to update workflow: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
@@ -110,7 +129,11 @@ export class WorkflowController {
 
   async deleteWorkflow(id: string, organizationId: string): Promise<boolean> {
     try {
-      return await this.workflowService.deleteWorkflow(id, organizationId);
+      const deleted = await this.workflowService.deleteWorkflow(id, organizationId);
+      if (deleted && this.schedulerService) {
+        this.schedulerService.unregisterWorkflowSchedules(id);
+      }
+      return deleted;
     } catch (error) {
       throw new Error(`Failed to delete workflow: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
@@ -255,6 +278,7 @@ export class WorkflowController {
       throw new Error(`Failed to export workflow: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
   }
+
 
   async importWorkflow(
     importData: any,

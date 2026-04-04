@@ -13,7 +13,7 @@ export const requestLogger = (req: Request, res: Response, next: NextFunction): 
   
   // Override res.end to log response
   const originalEnd = res.end;
-  res.end = function(chunk?: any, encoding?: any) {
+  (res as any).end = function(chunk?: any, encoding?: any) {
     const duration = Date.now() - start;
     const statusCode = res.statusCode;
     const statusEmoji = statusCode >= 200 && statusCode < 300 ? '✅' : 

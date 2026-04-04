@@ -1,11 +1,13 @@
-import { Router } from 'express';
+import { Router, Response } from 'express';
 import { AIService } from '../services/AIService';
+import { authMiddleware, AuthenticatedRequest } from '../middleware/auth';
 
 const router = Router();
+router.use(authMiddleware);
 const aiService = new AIService();
 
 // Convert natural language to workflow
-router.post('/natural-language-to-workflow', async (req, res) => {
+router.post('/natural-language-to-workflow', async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { prompt } = req.body;
     
@@ -18,12 +20,12 @@ router.post('/natural-language-to-workflow', async (req, res) => {
 
     const workflow = await aiService.naturalLanguageToWorkflow(prompt);
     
-    res.json({
+    return res.json({
       success: true,
       data: workflow,
     });
   } catch (error) {
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       error: error instanceof Error ? error.message : 'Failed to convert natural language to workflow',
     });
@@ -31,7 +33,7 @@ router.post('/natural-language-to-workflow', async (req, res) => {
 });
 
 // Optimize workflow
-router.post('/optimize-workflow', async (req, res) => {
+router.post('/optimize-workflow', async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { workflow } = req.body;
     
@@ -44,12 +46,12 @@ router.post('/optimize-workflow', async (req, res) => {
 
     const optimizedWorkflow = await aiService.optimizeWorkflow(workflow);
     
-    res.json({
+    return res.json({
       success: true,
       data: optimizedWorkflow,
     });
   } catch (error) {
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       error: error instanceof Error ? error.message : 'Failed to optimize workflow',
     });
@@ -57,7 +59,7 @@ router.post('/optimize-workflow', async (req, res) => {
 });
 
 // Predict errors
-router.post('/predict-errors', async (req, res) => {
+router.post('/predict-errors', async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { workflow } = req.body;
     
@@ -70,16 +72,17 @@ router.post('/predict-errors', async (req, res) => {
 
     const errorPredictions = await aiService.predictErrors(workflow);
     
-    res.json({
+    return res.json({
       success: true,
       data: errorPredictions,
     });
   } catch (error) {
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       error: error instanceof Error ? error.message : 'Failed to predict errors',
     });
   }
 });
 
-export default router; 
+export default router;
+ 

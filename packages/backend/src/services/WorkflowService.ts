@@ -1,5 +1,4 @@
 import { Pool } from 'pg';
-import { v4 as uuidv4 } from 'uuid';
 import { Workflow, APIResponse, PaginationParams, WorkflowFilters } from '../types';
 import dbManager from '../config/database';
 
@@ -75,7 +74,7 @@ export class WorkflowService {
     const offset = (page - 1) * limit;
 
     let whereConditions = ['organization_id = $1'];
-    let queryParams = [organizationId];
+    let queryParams: any[] = [organizationId];
     let paramIndex = 2;
 
     if (status) {
@@ -183,14 +182,13 @@ export class WorkflowService {
       values.push(new Date());
       paramIndex++;
 
-      values.push(id);
-
       const query = `
         UPDATE workflows 
-        SET ${setFields.join(', ')}
-        WHERE id = $${paramIndex}
+        SET ${setFields.join(', ')} 
+        WHERE id = $${paramIndex} 
         RETURNING *
       `;
+      values.push(id);
 
       const result = await client.query(query, values);
       await client.query('COMMIT');
@@ -215,7 +213,7 @@ export class WorkflowService {
     `;
     
     const result = await this.pool.query(query, [id, organizationId]);
-    return result.rowCount > 0;
+    return (result.rowCount ?? 0) > 0;
   }
 
   async getWorkflowCount(organizationId: string): Promise<number> {
@@ -226,6 +224,16 @@ export class WorkflowService {
     
     const result = await this.pool.query(query, [organizationId]);
     return parseInt(result.rows[0].count);
+  }
+
+  async getAllActiveWorkflowsAcrossOrgs(): Promise<Workflow[]> {
+    const query = `
+      SELECT * FROM workflows 
+      WHERE status = 'active'
+    `;
+    
+    const result = await this.pool.query(query);
+    return result.rows.map(row => this.mapRowToWorkflow(row));
   }
 
   async getWorkflowsByStatus(organizationId: string, status: string): Promise<Workflow[]> {

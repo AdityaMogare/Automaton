@@ -61,7 +61,8 @@ export type NodeType =
   | 'integration'
   | 'notification'
   | 'report'
-  | 'transform';
+  | 'transform'
+  | 'http';
 
 export interface NodeData {
   label: string;
@@ -292,6 +293,7 @@ export interface WorkflowFilters {
   tags?: string[];
   dateFrom?: Date;
   dateTo?: Date;
+  search?: string;
 }
 
 export interface ExecutionFilters {

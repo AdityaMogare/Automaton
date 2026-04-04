@@ -1,7 +1,8 @@
 import { Server } from 'socket.io';
 import { v4 as uuidv4 } from 'uuid';
+import nodemailer from 'nodemailer';
 import { Workflow, WorkflowExecution, ExecutionStatus, APIResponse, PaginationParams } from '../types';
-import { MongoClient, Db } from 'mongodb';
+import { Db } from 'mongodb';
 import dbManager from '../config/database';
 
 export class WorkflowExecutionService {
@@ -135,7 +136,7 @@ export class WorkflowExecutionService {
   }
 
   private async executeNode(node: any, context: Record<string, any>): Promise<any> {
-    const nodeExecution = {
+    const nodeExecution: any = {
       id: uuidv4(),
       nodeId: node.id,
       status: 'running' as ExecutionStatus,
@@ -195,6 +196,10 @@ export class WorkflowExecutionService {
         case 'transform':
           nodeExecution.output = await this.executeTransformNode(node, context);
           break;
+        
+        case 'http':
+          nodeExecution.output = await this.executeHTTPNode(node, context);
+          break;
 
         case 'end':
           nodeExecution.output = context;
@@ -251,24 +256,116 @@ export class WorkflowExecutionService {
     }
   }
 
-  private evaluateCondition(expression: string, nodeExecution: any): boolean {
+  private evaluateCondition(expression: string, _nodeExecution: any): boolean {
     try {
       // Simple expression evaluation (in production, use a proper expression evaluator)
-      return eval(expression);
+      // We pass _nodeExecution to the scope as 'nodeExecution' so it can be used in the expression
+      const context = { nodeExecution: _nodeExecution };
+      return eval(`(function({nodeExecution}) { return ${expression}; })`)(context);
     } catch (error) {
       console.error('Error evaluating condition:', error);
       return false;
     }
   }
 
-  // Node execution methods (simplified implementations)
+  // Node execution methods (real implementations)
   private async executeEmailNode(node: any, context: any): Promise<any> {
-    // Simulate email sending
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    return { emailSent: true, recipient: node.config?.recipient || 'default@example.com' };
+    const { recipient, subject, body } = node.config || {};
+    if (!recipient) throw new Error('Recipient is required for email node');
+
+    const transporter = nodemailer.createTransport({
+      host: (process.env as any).SMTP_HOST || 'localhost',
+      port: parseInt((process.env as any).SMTP_PORT || '587'),
+      secure: (process.env as any).SMTP_SECURE === 'true',
+      auth: {
+        user: (process.env as any).SMTP_USER,
+        pass: (process.env as any).SMTP_PASS,
+      },
+    });
+
+    // Replace variables in subject and body
+    const interpolatedSubject = this.interpolateString(subject || 'Automaton Notification', context);
+    const interpolatedBody = this.interpolateString(body || '', context);
+
+    try {
+      const info = await transporter.sendMail({
+        from: (process.env as any).SMTP_FROM || 'noreply@automaton.com',
+        to: recipient,
+        subject: interpolatedSubject,
+        text: interpolatedBody,
+      });
+
+      return { 
+        emailSent: true, 
+        messageId: info.messageId,
+        recipient: recipient,
+        subject: interpolatedSubject
+      };
+    } catch (error) {
+      console.error('Error sending email:', error);
+      throw new Error(`Failed to send email: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
   }
 
-  private async executeApprovalNode(node: any, context: any): Promise<any> {
+  private async executeWebhookNode(node: any, context: any): Promise<any> {
+    const { url, method = 'POST', headers = {}, payload = {} } = node.config || {};
+    if (!url) throw new Error('Webhook URL is required');
+
+    // Interpolate variables in payload
+    const interpolatedPayload = typeof payload === 'string' 
+      ? this.interpolateString(payload, context)
+      : this.interpolateObject(payload, context);
+
+    try {
+      const response = await fetch(url, {
+        method,
+        headers: {
+          'Content-Type': 'application/json',
+          ...headers,
+        },
+        body: method !== 'GET' ? JSON.stringify(interpolatedPayload) : null,
+      });
+
+      const responseData = await response.json().catch(() => ({}));
+      
+      return {
+        status: response.status,
+        statusText: response.statusText,
+        data: responseData,
+      };
+    } catch (error) {
+      console.error('Error calling webhook:', error);
+      throw new Error(`Webhook failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
+  }
+
+  private async executeHTTPNode(node: any, context: any): Promise<any> {
+    return this.executeWebhookNode(node, context); // HTTP node is essentially a generic webhook node
+  }
+
+  private async executeTransformNode(node: any, context: any): Promise<any> {
+    const { transformation = '' } = node.config || {};
+    if (!transformation) return { transformed: false, message: 'No transformation logic provided' };
+
+    try {
+      // In a real production app, use a safer sandbox like 'vm2'
+      // For this prototype, we'll use a controlled function execution
+      const transformFn = new Function('context', `
+        try {
+          ${transformation}
+        } catch (e) {
+          throw new Error('Transformation error: ' + e.message);
+        }
+      `);
+      
+      const result = transformFn(context);
+      return result || {};
+    } catch (error) {
+      throw new Error(`Transform failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
+  }
+
+  private async executeApprovalNode(node: any, _context: any): Promise<any> {
     // Simulate approval process
     await new Promise(resolve => setTimeout(resolve, 2000));
     return { approved: true, approver: node.config?.approver || 'system' };
@@ -281,52 +378,67 @@ export class WorkflowExecutionService {
     return { conditionResult: result };
   }
 
-  private async executeDelayNode(node: any, context: any): Promise<any> {
+  private async executeDelayNode(node: any, _context: any): Promise<any> {
     const delay = node.config?.delay || 1000;
     await new Promise(resolve => setTimeout(resolve, delay));
     return { delayed: true, delayMs: delay };
   }
 
-  private async executeWebhookNode(node: any, context: any): Promise<any> {
-    // Simulate webhook call
-    await new Promise(resolve => setTimeout(resolve, 500));
-    return { webhookCalled: true, url: node.config?.url || 'https://api.example.com' };
-  }
-
-  private async executeDatabaseNode(node: any, context: any): Promise<any> {
+  private async executeDatabaseNode(node: any, _context: any): Promise<any> {
     // Simulate database operation
     await new Promise(resolve => setTimeout(resolve, 300));
     return { databaseOperation: 'completed', operation: node.config?.operation || 'select' };
   }
 
-  private async executeAINode(node: any, context: any): Promise<any> {
+  private async executeAINode(_node: any, _context: any): Promise<any> {
     // Simulate AI processing
     await new Promise(resolve => setTimeout(resolve, 1500));
     return { aiProcessed: true, result: 'AI analysis completed' };
   }
 
-  private async executeIntegrationNode(node: any, context: any): Promise<any> {
+  private async executeIntegrationNode(node: any, _context: any): Promise<any> {
     // Simulate external integration
     await new Promise(resolve => setTimeout(resolve, 800));
     return { integrationCompleted: true, service: node.config?.service || 'external-service' };
   }
 
-  private async executeNotificationNode(node: any, context: any): Promise<any> {
+  private async executeNotificationNode(node: any, _context: any): Promise<any> {
     // Simulate notification sending
     await new Promise(resolve => setTimeout(resolve, 200));
     return { notificationSent: true, channel: node.config?.channel || 'email' };
   }
 
-  private async executeReportNode(node: any, context: any): Promise<any> {
+  private async executeReportNode(node: any, _context: any): Promise<any> {
     // Simulate report generation
     await new Promise(resolve => setTimeout(resolve, 1000));
     return { reportGenerated: true, reportType: node.config?.type || 'summary' };
   }
 
-  private async executeTransformNode(node: any, context: any): Promise<any> {
-    // Simulate data transformation
-    await new Promise(resolve => setTimeout(resolve, 400));
-    return { transformed: true, transformation: node.config?.transformation || 'default' };
+  private interpolateString(str: string, context: any): string {
+    return str.replace(/\{\{(.+?)\}\}/g, (match, path) => {
+      const value = path.split('.').reduce((acc: any, part: string) => acc && acc[part.trim()], context);
+      return value !== undefined ? String(value) : match;
+    });
+  }
+
+  private interpolateObject(obj: any, context: any): any {
+    if (typeof obj !== 'object' || obj === null) return obj;
+    
+    if (Array.isArray(obj)) {
+      return obj.map(item => this.interpolateObject(item, context));
+    }
+
+    const result: any = {};
+    for (const [key, value] of Object.entries(obj)) {
+      if (typeof value === 'string') {
+        result[key] = this.interpolateString(value, context);
+      } else if (typeof value === 'object') {
+        result[key] = this.interpolateObject(value, context);
+      } else {
+        result[key] = value;
+      }
+    }
+    return result;
   }
 
   async getWorkflowExecutions(
@@ -354,7 +466,7 @@ export class WorkflowExecutionService {
       .sort({ [sortBy]: sortOrder === 'desc' ? -1 : 1 })
       .skip(skip)
       .limit(limit)
-      .toArray();
+      .toArray() as any as WorkflowExecution[];
 
     return {
       success: true,
@@ -371,7 +483,7 @@ export class WorkflowExecutionService {
   async getExecutionById(executionId: string): Promise<WorkflowExecution | null> {
     const collection = this.mongoDb.collection('workflow_executions');
     const execution = await collection.findOne({ id: executionId });
-    return execution || null;
+    return (execution as any) as WorkflowExecution | null;
   }
 
   async getWorkflowAnalytics(
@@ -462,10 +574,10 @@ export class WorkflowExecutionService {
     );
   }
 
-  private async updateExecutionStatus(executionId: string, status: ExecutionStatus): Promise<void> {
+  public async updateExecutionStatus(id: string, status: WorkflowExecution['status']): Promise<void> {
     const collection = this.mongoDb.collection('workflow_executions');
     await collection.updateOne(
-      { id: executionId },
+      { id: id },
       { $set: { status, updatedAt: new Date() } }
     );
   }

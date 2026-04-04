@@ -35,7 +35,7 @@ export interface Organization {
 // Workflow Types
 export interface WorkflowNode {
   id: string;
-  type: 'start' | 'end' | 'email' | 'approval' | 'condition' | 'delay' | 'webhook' | 'database' | 'ai' | 'integration' | 'notification' | 'report' | 'transform';
+  type: 'start' | 'end' | 'email' | 'approval' | 'condition' | 'delay' | 'webhook' | 'database' | 'ai' | 'integration' | 'notification' | 'report' | 'transform' | 'http';
   position: { x: number; y: number };
   data: {
     label: string;

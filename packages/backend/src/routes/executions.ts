@@ -1,11 +1,13 @@
-import { Router } from 'express';
+import { Router, Response } from 'express';
 import { ExecutionController } from '../controllers/ExecutionController';
+import { authMiddleware, AuthenticatedRequest } from '../middleware/auth';
 
 const router = Router();
+router.use(authMiddleware);
 const executionController = new ExecutionController();
 
 // Get all executions for organization
-router.get('/', async (req, res) => {
+router.get('/', async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { page = 1, limit = 10, status, workflowId } = req.query;
     const result = await executionController.getExecutions(
@@ -17,9 +19,9 @@ router.get('/', async (req, res) => {
         workflowId: workflowId as string,
       }
     );
-    res.json(result);
+    return res.json(result);
   } catch (error) {
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       error: error instanceof Error ? error.message : 'Failed to fetch executions',
     });
@@ -27,10 +29,10 @@ router.get('/', async (req, res) => {
 });
 
 // Get execution by ID
-router.get('/:id', async (req, res) => {
+router.get('/:id', async (req: AuthenticatedRequest, res: Response) => {
   try {
     const execution = await executionController.getExecutionById(
-      req.params.id,
+      req.params['id']!,
       req.user!.organizationId
     );
     if (!execution) {
@@ -39,9 +41,9 @@ router.get('/:id', async (req, res) => {
         error: 'Execution not found',
       });
     }
-    res.json({ success: true, data: execution });
+    return res.json({ success: true, data: execution });
   } catch (error) {
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       error: error instanceof Error ? error.message : 'Failed to fetch execution',
     });
@@ -49,10 +51,10 @@ router.get('/:id', async (req, res) => {
 });
 
 // Cancel execution
-router.post('/:id/cancel', async (req, res) => {
+router.post('/:id/cancel', async (req: AuthenticatedRequest, res: Response) => {
   try {
     const cancelled = await executionController.cancelExecution(
-      req.params.id,
+      req.params['id']!,
       req.user!.organizationId
     );
     if (!cancelled) {
@@ -61,9 +63,9 @@ router.post('/:id/cancel', async (req, res) => {
         error: 'Execution not found or cannot be cancelled',
       });
     }
-    res.json({ success: true, message: 'Execution cancelled successfully' });
+    return res.json({ success: true, message: 'Execution cancelled successfully' });
   } catch (error) {
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       error: error instanceof Error ? error.message : 'Failed to cancel execution',
     });
@@ -71,16 +73,16 @@ router.post('/:id/cancel', async (req, res) => {
 });
 
 // Retry execution
-router.post('/:id/retry', async (req, res) => {
+router.post('/:id/retry', async (req: AuthenticatedRequest, res: Response) => {
   try {
     const newExecution = await executionController.retryExecution(
-      req.params.id,
+      req.params['id']!,
       req.user!.organizationId,
       req.user!.id
     );
-    res.json({ success: true, data: newExecution });
+    return res.json({ success: true, data: newExecution });
   } catch (error) {
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       error: error instanceof Error ? error.message : 'Failed to retry execution',
     });
@@ -88,19 +90,20 @@ router.post('/:id/retry', async (req, res) => {
 });
 
 // Get execution logs
-router.get('/:id/logs', async (req, res) => {
+router.get('/:id/logs', async (req: AuthenticatedRequest, res: Response) => {
   try {
     const logs = await executionController.getExecutionLogs(
-      req.params.id,
+      req.params['id']!,
       req.user!.organizationId
     );
-    res.json({ success: true, data: logs });
+    return res.json({ success: true, data: logs });
   } catch (error) {
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       error: error instanceof Error ? error.message : 'Failed to fetch execution logs',
     });
   }
 });
 
-export default router; 
+export default router;
+ 

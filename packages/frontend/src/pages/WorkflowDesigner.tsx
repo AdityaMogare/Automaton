@@ -14,8 +14,8 @@ import ReactFlow, {
 } from 'reactflow';
 import 'reactflow/dist/style.css';
 import toast from 'react-hot-toast';
-import { ArrowLeftIcon, PlusIcon } from '@heroicons/react/24/outline';
-import { Workflow, WorkflowNode, WorkflowEdge } from '../types';
+import { ArrowLeftIcon, PlusIcon, TrashIcon } from '@heroicons/react/24/outline';
+import { Workflow, WorkflowNode, WorkflowEdge, WorkflowTrigger } from '../types';
 import { SectionCard } from '../components/UI/SectionCard';
 
 function getAuthHeaders(): HeadersInit {
@@ -103,7 +103,7 @@ function flowToWorkflowNodesEdges(nodes: Node[], edges: Edge[]): { nodes: Workfl
   return { nodes: wNodes, edges: wEdges };
 }
 
-const NODE_TYPES: WorkflowNode['type'][] = ['start', 'end', 'email', 'delay', 'condition', 'webhook', 'transform'];
+const NODE_TYPES: WorkflowNode['type'][] = ['start', 'end', 'email', 'delay', 'condition', 'webhook', 'transform', 'http'];
 
 const WorkflowDesigner: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -114,6 +114,7 @@ const WorkflowDesigner: React.FC = () => {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [status, setStatus] = useState<Workflow['status']>('draft');
+  const [triggers, setTriggers] = useState<WorkflowTrigger[]>([]);
   const [addNodeType, setAddNodeType] = useState<WorkflowNode['type']>('transform');
 
   const { data: workflow, isLoading, error } = useQuery({
@@ -151,12 +152,14 @@ const WorkflowDesigner: React.FC = () => {
       setName(workflow.name);
       setDescription(workflow.description || '');
       setStatus(workflow.status);
+      setTriggers(workflow.triggers || []);
     } else if (isNew) {
       setNodes(initial.nodes);
       setEdges(initial.edges);
       setName('New Workflow');
       setDescription('');
       setStatus('draft');
+      setTriggers([{ id: 'manual-1', type: 'manual', config: {}, enabled: true }]);
     }
   }, [workflow?.id, isNew]);
 
@@ -193,6 +196,7 @@ const WorkflowDesigner: React.FC = () => {
       status,
       nodes: wNodes,
       edges: wEdges,
+      triggers,
     };
 
     if (isNew) {
@@ -213,6 +217,24 @@ const WorkflowDesigner: React.FC = () => {
         data: { label: type.charAt(0).toUpperCase() + type.slice(1) },
       },
     ]);
+  };
+
+  const addTrigger = (type: WorkflowTrigger['type']) => {
+    const newTrigger: WorkflowTrigger = {
+      id: `${type}-${Date.now()}`,
+      type,
+      config: type === 'schedule' ? { schedule: { cron: '0 * * * *', timezone: 'UTC' } } : {},
+      enabled: true,
+    };
+    setTriggers([...triggers, newTrigger]);
+  };
+
+  const removeTrigger = (id: string) => {
+    setTriggers(triggers.filter((t) => t.id !== id));
+  };
+
+  const updateTriggerConfig = (id: string, config: any) => {
+    setTriggers(triggers.map((t) => (t.id === id ? { ...t, config: { ...t.config, ...config } } : t)));
   };
 
   if (!isNew && isLoading) {
@@ -293,6 +315,57 @@ const WorkflowDesigner: React.FC = () => {
               className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
             />
           </div>
+        </div>
+      </SectionCard>
+
+      {/* Row 2.5: triggers */}
+      <SectionCard
+        step={1.5}
+        title="Triggers"
+        description="How this workflow starts. Add a schedule for automated execution."
+        action={
+          <button
+            type="button"
+            onClick={() => addTrigger('schedule')}
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm font-medium hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:hover:bg-slate-700"
+          >
+            <PlusIcon className="h-4 w-4" />
+            Add Schedule
+          </button>
+        }
+      >
+        <div className="space-y-4">
+          {triggers.filter(t => t.type !== 'manual').length === 0 && (
+            <p className="text-center py-4 text-sm text-slate-500 italic">No automated triggers configured. Manual execution only.</p>
+          )}
+          {triggers.filter(t => t.type !== 'manual').map((trigger) => (
+            <div key={trigger.id} className="flex flex-wrap items-end gap-4 rounded-xl border border-slate-100 bg-slate-50/50 p-4 dark:border-slate-800 dark:bg-slate-900/50">
+              <div className="flex-1 min-w-[200px]">
+                <label className="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">Trigger Type</label>
+                <div className="text-sm font-medium text-slate-900 dark:text-white capitalize">{trigger.type}</div>
+              </div>
+              
+              {trigger.type === 'schedule' && (
+                <div className="flex-2 min-w-[200px]">
+                  <label className="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">Cron Expression (e.g. 0 * * * *)</label>
+                  <input
+                    type="text"
+                    value={trigger.config.schedule?.cron || ''}
+                    onChange={(e) => updateTriggerConfig(trigger.id, { schedule: { ...trigger.config.schedule, cron: e.target.value } })}
+                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  />
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={() => removeTrigger(trigger.id)}
+                className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-950/30"
+              >
+                <TrashIcon className="h-5 w-5" />
+              </button>
+            </div>
+          ))}
         </div>
       </SectionCard>
 

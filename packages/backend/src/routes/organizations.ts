@@ -1,9 +1,11 @@
-import { Router } from 'express';
+import { Router, Response } from 'express';
+import { authMiddleware, AuthenticatedRequest } from '../middleware/auth';
 
 const router = Router();
+router.use(authMiddleware);
 
 // Get organization details
-router.get('/', async (req, res) => {
+router.get('/', async (req: AuthenticatedRequest, res: Response) => {
   try {
     // In a real implementation, this would fetch organization details from database
     const organization = {
@@ -18,12 +20,12 @@ router.get('/', async (req, res) => {
       },
     };
 
-    res.json({
+    return res.json({
       success: true,
       data: organization,
     });
   } catch (error) {
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       error: error instanceof Error ? error.message : 'Failed to fetch organization',
     });
@@ -31,19 +33,23 @@ router.get('/', async (req, res) => {
 });
 
 // Update organization settings
-router.put('/settings', async (req, res) => {
+router.put('/settings', async (req: AuthenticatedRequest, res: Response) => {
   try {
+    const { settings } = req.body;
     // In a real implementation, this would update organization settings in database
-    res.json({
+    console.log(`Updating settings: ${JSON.stringify(settings)}`);
+    
+    return res.json({
       success: true,
       message: 'Organization settings updated successfully',
     });
   } catch (error) {
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       error: error instanceof Error ? error.message : 'Failed to update organization settings',
     });
   }
 });
 
-export default router; 
+export default router;
+ 

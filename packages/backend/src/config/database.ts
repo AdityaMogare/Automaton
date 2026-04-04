@@ -63,13 +63,18 @@ class DatabaseManager {
       console.log('✅ MongoDB connected successfully');
 
       // Initialize Redis
-      this.redisClient = Redis.createClient({
+      const redisOptions: any = {
         socket: {
           host: config.redis.host,
           port: config.redis.port,
         },
-        password: config.redis.password,
-      });
+      };
+
+      if (config.redis.password) {
+        redisOptions.password = config.redis.password;
+      }
+
+      this.redisClient = Redis.createClient(redisOptions);
 
       await this.redisClient.connect();
       console.log('✅ Redis connected successfully');

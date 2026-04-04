@@ -22,7 +22,7 @@ export const authMiddleware = async (
       return;
     }
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'your-secret-key') as any;
+    const decoded = jwt.verify(token, process.env['JWT_SECRET'] || 'your-secret-key') as any;
     
     // Here you would typically fetch the user from the database
     // For now, we'll use the decoded token data

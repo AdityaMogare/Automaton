@@ -1,13 +1,2 @@
-import { WorkflowExecutionService } from './services/WorkflowExecutionService';
-import { NotificationService } from './services/NotificationService';
-import { AIService } from './services/AIService';
-declare global {
-    namespace Express {
-        interface Request {
-            workflowExecutionService: WorkflowExecutionService;
-            notificationService: NotificationService;
-            aiService: AIService;
-        }
-    }
-}
+export {};
 //# sourceMappingURL=index.d.ts.map

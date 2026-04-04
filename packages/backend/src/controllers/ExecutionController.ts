@@ -12,7 +12,7 @@ export class ExecutionController {
   }
 
   async getExecutions(
-    organizationId: string,
+    _organizationId: string,
     filters: PaginationParams & { status?: string; workflowId?: string }
   ): Promise<APIResponse<WorkflowExecution[]>> {
     try {

@@ -1,13 +1,13 @@
 import OpenAI from 'openai';
 import { v4 as uuidv4 } from 'uuid';
-import { Workflow, AISuggestion, AISuggestionChange } from '../types';
+import { Workflow, AISuggestion, WorkflowEdge, NodeType, NodeData, NodeConfig, EdgeCondition } from '../types';
 
 export class AIService {
   private openai: OpenAI;
 
   constructor() {
     this.openai = new OpenAI({
-      apiKey: process.env.OPENAI_API_KEY,
+      apiKey: process.env['OPENAI_API_KEY'],
     });
   }
 
@@ -46,24 +46,24 @@ export class AIService {
     }
   }
 
-  async getSuggestionById(suggestionId: string): Promise<AISuggestion | null> {
+  async getSuggestionById(_suggestionId: string): Promise<AISuggestion | null> {
     // In a real implementation, this would fetch from database
     // For now, return null as suggestions are generated on-demand
     return null;
   }
 
   async applySuggestion(workflow: Workflow, suggestion: AISuggestion): Promise<Workflow> {
-    const updatedWorkflow = { ...workflow };
+    const updatedWorkflow: Workflow = { ...workflow, nodes: [...workflow.nodes], edges: [...workflow.edges] };
 
     for (const change of suggestion.changes) {
       switch (change.type) {
         case 'addNode':
           updatedWorkflow.nodes.push({
             id: uuidv4(),
-            type: change.data.type,
-            position: change.data.position,
-            data: change.data.data,
-            config: change.data.config || {},
+            type: change.data['type'] as NodeType,
+            position: change.data['position'] || { x: 0, y: 0 },
+            data: change.data['data'] as NodeData,
+            config: (change.data['config'] as NodeConfig) || {},
           });
           break;
 
@@ -81,9 +81,13 @@ export class AIService {
             node => node.id === change.target
           );
           if (nodeIndex !== -1) {
+            const currentNode = updatedWorkflow.nodes[nodeIndex]!;
             updatedWorkflow.nodes[nodeIndex] = {
-              ...updatedWorkflow.nodes[nodeIndex],
-              ...change.data,
+              ...currentNode,
+              type: (change.data['type'] as NodeType) || currentNode.type,
+              position: change.data['position'] || currentNode.position,
+              data: { ...currentNode.data, ...(change.data['data'] as NodeData) },
+              config: { ...currentNode.config, ...(change.data['config'] as NodeConfig) },
             };
           }
           break;
@@ -91,10 +95,10 @@ export class AIService {
         case 'addEdge':
           updatedWorkflow.edges.push({
             id: uuidv4(),
-            source: change.data.source,
-            target: change.data.target,
-            label: change.data.label,
-            condition: change.data.condition,
+            source: change.data['source'] as string,
+            target: change.data['target'] as string,
+            label: change.data['label'] as string,
+            condition: change.data['condition'] as EdgeCondition,
           });
           break;
 
@@ -109,10 +113,17 @@ export class AIService {
             edge => edge.id === change.target
           );
           if (edgeIndex !== -1) {
-            updatedWorkflow.edges[edgeIndex] = {
-              ...updatedWorkflow.edges[edgeIndex],
-              ...change.data,
+            const currentEdge = updatedWorkflow.edges[edgeIndex]!;
+            const modifiedEdge: WorkflowEdge = {
+              ...currentEdge,
+              source: (change.data['source'] as string) || currentEdge.source,
+              target: (change.data['target'] as string) || currentEdge.target,
             };
+            
+            if (change.data['label'] !== undefined) modifiedEdge.label = change.data['label'] as string;
+            if (change.data['condition'] !== undefined) modifiedEdge.condition = change.data['condition'] as EdgeCondition;
+            
+            updatedWorkflow.edges[edgeIndex] = modifiedEdge;
           }
           break;
       }
@@ -124,7 +135,7 @@ export class AIService {
   async naturalLanguageToWorkflow(prompt: string): Promise<Partial<Workflow>> {
     try {
       const response = await this.openai.chat.completions.create({
-        model: process.env.OPENAI_MODEL || 'gpt-4',
+        model: process.env['OPENAI_MODEL'] || 'gpt-4',
         messages: [
           {
             role: 'system',
@@ -157,7 +168,7 @@ export class AIService {
             content: prompt
           }
         ],
-        max_tokens: parseInt(process.env.OPENAI_MAX_TOKENS || '2000'),
+        max_tokens: parseInt(process.env['OPENAI_MAX_TOKENS'] || '2000'),
         temperature: 0.3,
       });
 
@@ -176,7 +187,7 @@ export class AIService {
   private async analyzeWorkflowStructure(workflow: Workflow): Promise<AISuggestion | null> {
     try {
       const response = await this.openai.chat.completions.create({
-        model: process.env.OPENAI_MODEL || 'gpt-4',
+        model: process.env['OPENAI_MODEL'] || 'gpt-4',
         messages: [
           {
             role: 'system',
@@ -236,7 +247,7 @@ export class AIService {
   private async analyzePerformance(workflow: Workflow): Promise<AISuggestion | null> {
     try {
       const response = await this.openai.chat.completions.create({
-        model: process.env.OPENAI_MODEL || 'gpt-4',
+        model: process.env['OPENAI_MODEL'] || 'gpt-4',
         messages: [
           {
             role: 'system',
@@ -282,7 +293,7 @@ export class AIService {
   private async analyzeErrorPrevention(workflow: Workflow): Promise<AISuggestion | null> {
     try {
       const response = await this.openai.chat.completions.create({
-        model: process.env.OPENAI_MODEL || 'gpt-4',
+        model: process.env['OPENAI_MODEL'] || 'gpt-4',
         messages: [
           {
             role: 'system',
@@ -328,7 +339,7 @@ export class AIService {
   private async generateEnhancements(workflow: Workflow): Promise<AISuggestion | null> {
     try {
       const response = await this.openai.chat.completions.create({
-        model: process.env.OPENAI_MODEL || 'gpt-4',
+        model: process.env['OPENAI_MODEL'] || 'gpt-4',
         messages: [
           {
             role: 'system',
@@ -374,7 +385,7 @@ export class AIService {
   async optimizeWorkflow(workflow: Workflow): Promise<Workflow> {
     try {
       const response = await this.openai.chat.completions.create({
-        model: process.env.OPENAI_MODEL || 'gpt-4',
+        model: process.env['OPENAI_MODEL'] || 'gpt-4',
         messages: [
           {
             role: 'system',
@@ -410,7 +421,7 @@ export class AIService {
   async predictErrors(workflow: Workflow): Promise<any[]> {
     try {
       const response = await this.openai.chat.completions.create({
-        model: process.env.OPENAI_MODEL || 'gpt-4',
+        model: process.env['OPENAI_MODEL'] || 'gpt-4',
         messages: [
           {
             role: 'system',
@@ -434,4 +445,5 @@ export class AIService {
       return [];
     }
   }
-} 
+}
+ 

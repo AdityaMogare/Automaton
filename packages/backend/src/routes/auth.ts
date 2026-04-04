@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, Response } from 'express';
 import jwt from 'jsonwebtoken';
 
 const router = Router();
@@ -24,7 +24,7 @@ const mockUser = {
 };
 
 // Login endpoint
-router.post('/login', async (req, res) => {
+router.post('/login', async (req, res: Response) => {
   try {
     const { email, password } = req.body;
 
@@ -37,23 +37,23 @@ router.post('/login', async (req, res) => {
           organizationId: mockUser.organizationId,
           role: mockUser.role 
         },
-        process.env.JWT_SECRET || 'your-secret-key',
+        process.env['JWT_SECRET'] || 'your-secret-key',
         { expiresIn: '24h' }
       );
 
-      res.json({
+      return res.json({
         success: true,
         token,
         user: mockUser,
       });
     } else {
-      res.status(401).json({
+      return res.status(401).json({
         success: false,
         error: 'Invalid credentials',
       });
     }
   } catch (error) {
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       error: error instanceof Error ? error.message : 'Login failed',
     });
@@ -61,9 +61,11 @@ router.post('/login', async (req, res) => {
 });
 
 // Register endpoint
-router.post('/register', async (req, res) => {
+router.post('/register', async (req, res: Response) => {
   try {
-    const { name, email, password, organizationName } = req.body;
+    const { name, email } = req.body;
+    // Password and organizationName are ignored in this demo implementation
+    console.log(`Registering user: ${name} (${email})`);
 
     // For demo purposes, always succeed
     const token = jwt.sign(
@@ -73,17 +75,17 @@ router.post('/register', async (req, res) => {
         organizationId: mockUser.organizationId,
         role: mockUser.role 
       },
-      process.env.JWT_SECRET || 'your-secret-key',
+      process.env['JWT_SECRET'] || 'your-secret-key',
       { expiresIn: '24h' }
     );
 
-    res.json({
+    return res.json({
       success: true,
       token,
       user: mockUser,
     });
   } catch (error) {
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       error: error instanceof Error ? error.message : 'Registration failed',
     });
@@ -91,7 +93,7 @@ router.post('/register', async (req, res) => {
 });
 
 // Validate token endpoint
-router.get('/validate', async (req, res) => {
+router.get('/validate', async (req, res: Response) => {
   try {
     const token = req.headers.authorization?.replace('Bearer ', '');
     
@@ -102,19 +104,20 @@ router.get('/validate', async (req, res) => {
       });
     }
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'your-secret-key') as any;
+    jwt.verify(token, process.env['JWT_SECRET'] || 'your-secret-key');
     
     // For demo purposes, always return the mock user
-    res.json({
+    return res.json({
       success: true,
       user: mockUser,
     });
   } catch (error) {
-    res.status(401).json({
+    return res.status(401).json({
       success: false,
       error: 'Invalid token',
     });
   }
 });
 
-export default router; 
+export default router;
+ 
